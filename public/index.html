@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线聊天室 - 类似QQ</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 登录界面 -->
+    <div id="login-container" class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <i class="fas fa-comments"></i>
+                <h1>在线聊天室</h1>
+            </div>
+            <form id="login-form">
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="username" placeholder="请输入用户名" required>
+                </div>
+                <button type="submit" class="login-btn">
+                    <i class="fas fa-sign-in-alt"></i>
+                    进入聊天室
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 主聊天界面 -->
+    <div id="chat-container" class="chat-container" style="display: none;">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <!-- 用户信息 -->
+            <div class="user-info">
+                <img id="user-avatar" src="" alt="头像" class="user-avatar">
+                <div class="user-details">
+                    <div id="user-name" class="username"></div>
+                    <div class="user-status">在线</div>
+                </div>
+                <div class="user-actions">
+                    <button id="theme-toggle" class="icon-btn" title="切换主题">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button id="notification-toggle" class="icon-btn" title="通知设置">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <button id="settings-btn" class="icon-btn" title="设置">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                    <button id="logout-btn" class="icon-btn" title="退出">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 房间列表 -->
+            <div class="rooms-section">
+                <div class="section-header">
+                    <h3><i class="fas fa-comments"></i> 聊天室</h3>
+                    <button id="create-room-btn" class="icon-btn" title="创建房间" onclick="openModal('create-room-modal')">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div id="rooms-list" class="rooms-list"></div>
+            </div>
+
+            <!-- 在线用户 -->
+            <div class="users-section">
+                <div class="section-header">
+                    <h3><i class="fas fa-users"></i> 在线用户</h3>
+                    <span id="online-count" class="online-count">0</span>
+                </div>
+                <div id="users-list" class="users-list"></div>
+            </div>
+        </div>
+
+        <!-- 主聊天区域 -->
+        <div class="main-chat">
+            <!-- 聊天头部 -->
+            <div class="chat-header">
+                <div class="room-info">
+                    <h2 id="current-room-name">选择一个聊天室</h2>
+                    <span id="room-user-count" class="room-user-count"></span>
+                </div>
+                <div class="chat-actions">
+                    <div class="search-container">
+                        <input type="text" id="search-input" placeholder="搜索消息..." class="search-input">
+                        <button id="search-btn" class="icon-btn" title="搜索">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                    <button id="room-users-btn" class="icon-btn" title="房间成员">
+                        <i class="fas fa-users"></i>
+                    </button>
+                    <button id="room-settings-btn" class="icon-btn admin-only" title="房间设置" style="display: none;">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                    <button id="admin-panel-btn" class="icon-btn admin-only" title="管理面板" style="display: none;">
+                        <i class="fas fa-shield-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 消息区域 -->
+            <div id="messages-container" class="messages-container">
+                <div class="welcome-message">
+                    <i class="fas fa-comments"></i>
+                    <h3>欢迎来到聊天室！</h3>
+                    <p>选择左侧的聊天室开始聊天，或者点击在线用户进行私聊。</p>
+                </div>
+            </div>
+
+            <!-- 正在输入提示 -->
+            <div id="typing-indicator" class="typing-indicator" style="display: none;">
+                <span id="typing-users"></span> 正在输入...
+            </div>
+
+            <!-- 消息输入区域 -->
+            <div class="message-input-container">
+                <div class="input-toolbar">
+                    <button id="emoji-btn" class="tool-btn" title="表情">
+                        <i class="fas fa-smile"></i>
+                    </button>
+                    <button id="voice-btn" class="tool-btn" title="语音消息">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <button id="image-btn" class="tool-btn" title="图片">
+                        <i class="fas fa-image"></i>
+                    </button>
+                    <button id="file-btn" class="tool-btn" title="文件">
+                        <i class="fas fa-paperclip"></i>
+                    </button>
+                    <input type="file" id="file-input" style="display: none;" accept="image/*,.pdf,.doc,.docx,.txt,.zip,.rar">
+                </div>
+                <div class="input-area">
+                    <textarea id="message-input" placeholder="输入消息..." rows="3"></textarea>
+                    <button id="send-btn" class="send-btn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <!-- 表情选择器 -->
+                <div id="emoji-picker" class="emoji-picker" style="display: none;">
+                    <div class="emoji-grid">
+                        <span class="emoji-item">😀</span><span class="emoji-item">😃</span><span class="emoji-item">😄</span><span class="emoji-item">😁</span>
+                        <span class="emoji-item">😆</span><span class="emoji-item">😅</span><span class="emoji-item">😂</span><span class="emoji-item">🤣</span>
+                        <span class="emoji-item">😊</span><span class="emoji-item">😇</span><span class="emoji-item">🙂</span><span class="emoji-item">🙃</span>
+                        <span class="emoji-item">😉</span><span class="emoji-item">😌</span><span class="emoji-item">😍</span><span class="emoji-item">🥰</span>
+                        <span class="emoji-item">😘</span><span class="emoji-item">😗</span><span class="emoji-item">😙</span><span class="emoji-item">😚</span>
+                        <span class="emoji-item">😋</span><span class="emoji-item">😛</span><span class="emoji-item">😝</span><span class="emoji-item">😜</span>
+                        <span class="emoji-item">🤪</span><span class="emoji-item">🤨</span><span class="emoji-item">🧐</span><span class="emoji-item">🤓</span>
+                        <span class="emoji-item">😎</span><span class="emoji-item">🤩</span><span class="emoji-item">🥳</span><span class="emoji-item">😏</span>
+                        <span class="emoji-item">😒</span><span class="emoji-item">😞</span><span class="emoji-item">😔</span><span class="emoji-item">😟</span>
+                        <span class="emoji-item">😕</span><span class="emoji-item">🙁</span><span class="emoji-item">☹️</span><span class="emoji-item">😣</span>
+                        <span class="emoji-item">😖</span><span class="emoji-item">😫</span><span class="emoji-item">😩</span><span class="emoji-item">🥺</span>
+                        <span class="emoji-item">😢</span><span class="emoji-item">😭</span><span class="emoji-item">😤</span><span class="emoji-item">😠</span>
+                        <span class="emoji-item">😡</span><span class="emoji-item">🤬</span><span class="emoji-item">🤯</span><span class="emoji-item">😳</span>
+                        <span class="emoji-item">🥵</span><span class="emoji-item">🥶</span><span class="emoji-item">😱</span><span class="emoji-item">😨</span>
+                        <span class="emoji-item">😰</span><span class="emoji-item">😥</span><span class="emoji-item">😓</span><span class="emoji-item">🤗</span>
+                        <span class="emoji-item">🤔</span><span class="emoji-item">🤭</span><span class="emoji-item">🤫</span><span class="emoji-item">🤥</span>
+                        <span class="emoji-item">👍</span><span class="emoji-item">👎</span><span class="emoji-item">👌</span><span class="emoji-item">✌️</span>
+                        <span class="emoji-item">🤞</span><span class="emoji-item">🤟</span><span class="emoji-item">🤘</span><span class="emoji-item">🤙</span>
+                        <span class="emoji-item">👈</span><span class="emoji-item">👉</span><span class="emoji-item">👆</span><span class="emoji-item">👇</span>
+                        <span class="emoji-item">☝️</span><span class="emoji-item">✋</span><span class="emoji-item">🤚</span><span class="emoji-item">🖐️</span>
+                        <span class="emoji-item">🖖</span><span class="emoji-item">👋</span><span class="emoji-item">🤝</span><span class="emoji-item">👏</span>
+                        <span class="emoji-item">🙌</span><span class="emoji-item">👐</span><span class="emoji-item">🤲</span><span class="emoji-item">🙏</span>
+                        <span class="emoji-item">❤️</span><span class="emoji-item">🧡</span><span class="emoji-item">💛</span><span class="emoji-item">💚</span>
+                        <span class="emoji-item">💙</span><span class="emoji-item">💜</span><span class="emoji-item">🖤</span><span class="emoji-item">🤍</span>
+                    </div>
+                </div>
+                
+                <!-- 语音录制界面 -->
+                <div id="voice-recorder" class="voice-recorder" style="display: none;">
+                    <div class="voice-recorder-content">
+                        <div class="recording-indicator">
+                            <div class="pulse-dot"></div>
+                            <span id="recording-time">00:00</span>
+                        </div>
+                        <div class="voice-controls">
+                            <button id="cancel-recording" class="voice-control-btn cancel">
+                                <i class="fas fa-times"></i>
+                                取消
+                            </button>
+                            <button id="stop-recording" class="voice-control-btn stop">
+                                <i class="fas fa-stop"></i>
+                                完成
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧面板（房间成员/私聊） -->
+        <div id="right-panel" class="right-panel" style="display: none;">
+            <div class="panel-header">
+                <h3 id="panel-title">房间成员</h3>
+                <button id="close-panel-btn" class="icon-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="panel-content" class="panel-content"></div>
+        </div>
+    </div>
+
+    <!-- 私聊窗口模板 -->
+    <div id="private-chat-template" class="private-chat-window" style="display: none;">
+        <div class="private-chat-header">
+            <div class="chat-user-info">
+                <img src="" alt="头像" class="chat-avatar">
+                <span class="chat-username"></span>
+            </div>
+            <div class="chat-controls">
+                <button class="minimize-btn" title="最小化">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button class="close-btn" title="关闭">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div class="private-messages"></div>
+        <div class="private-input">
+            <textarea placeholder="输入私聊消息..." rows="2"></textarea>
+            <button class="send-private-btn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 管理员面板模态框 -->
+    <div id="admin-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>管理员面板</h3>
+                <button class="close-modal" onclick="closeModal('admin-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="admin-tabs">
+                    <button class="tab-btn active" data-tab="users">用户管理</button>
+                    <button class="tab-btn" data-tab="settings">房间设置</button>
+                </div>
+                
+                <div id="users-tab" class="tab-content active">
+                    <div id="admin-users-list" class="admin-users-list"></div>
+                </div>
+                
+                <div id="settings-tab" class="tab-content">
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="allow-file-upload"> 允许文件上传
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="allow-voice-message"> 允许语音消息
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>最大消息长度:</label>
+                            <input type="number" id="max-message-length" min="50" max="2000" value="1000">
+                        </div>
+                        <div class="form-group">
+                            <label>慢速模式 (秒):</label>
+                            <input type="number" id="slow-mode" min="0" max="300" value="0">
+                        </div>
+                        <button id="save-room-settings" class="btn btn-primary">保存设置</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建房间模态框 -->
+    <div id="create-room-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>创建新房间</h3>
+                <button class="close-modal" onclick="closeModal('create-room-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="create-room-form">
+                    <div class="form-group">
+                        <label for="room-name">房间名称:</label>
+                        <input type="text" id="room-name" required maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label for="room-description">房间描述:</label>
+                        <textarea id="room-description" rows="3" maxlength="200"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="room-private"> 私有房间
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeModal('create-room-modal')" class="btn btn-secondary">取消</button>
+                        <button type="submit" class="btn btn-primary">创建房间</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户操作菜单 -->
+    <div id="user-context-menu" class="context-menu" style="display: none;">
+        <div class="context-menu-item" data-action="private-chat">
+            <i class="fas fa-comment"></i> 私聊
+        </div>
+        <div class="context-menu-item admin-only" data-action="make-admin" style="display: none;">
+            <i class="fas fa-crown"></i> 设为管理员
+        </div>
+        <div class="context-menu-item admin-only" data-action="remove-admin" style="display: none;">
+            <i class="fas fa-user-minus"></i> 移除管理员
+        </div>
+        <div class="context-menu-item admin-only" data-action="kick" style="display: none;">
+            <i class="fas fa-user-times"></i> 踢出房间
+        </div>
+        <div class="context-menu-item admin-only danger" data-action="ban" style="display: none;">
+            <i class="fas fa-ban"></i> 封禁用户
+        </div>
+    </div>
+
+    <!-- 通知权限请求 -->
+    <div id="notification-permission" class="notification-banner" style="display: none;">
+        <div class="notification-content">
+            <i class="fas fa-bell"></i>
+            <span>允许通知以便在收到新消息时提醒您</span>
+            <button id="enable-notifications" class="btn btn-small">允许</button>
+            <button id="dismiss-notifications" class="btn btn-small btn-secondary">忽略</button>
+        </div>
+    </div>
+
+    <!-- Socket.IO 客户端 -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
